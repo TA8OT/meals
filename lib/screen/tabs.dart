@@ -1,19 +1,32 @@
 import 'package:flutter/material.dart';
-import 'package:meals/models/meal.dart';
-import 'package:meals/screen/categories.dart';
-import 'package:meals/screen/meals.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class TabsScreen extends StatefulWidget {
+import 'package:meals/providers/meals_provider.dart';
+import 'package:meals/providers/favorites_provider.dart';
+import 'package:meals/providers/filters_provider.dart';
+import 'package:meals/screen/categories.dart';
+import 'package:meals/screen/filters.dart';
+import 'package:meals/screen/meals.dart';
+import 'package:meals/widget/main_drawer.dart';
+
+Map<Filter, bool> kInitialFilters = {
+  Filter.glutenFree: false,
+  Filter.lactoseFree: false,
+  Filter.vegetarian: false,
+  Filter.vegan: false,
+};
+
+class TabsScreen extends ConsumerStatefulWidget {
   const TabsScreen({super.key});
 
   @override
-  State<TabsScreen> createState() => _TabsScreenState();
+  ConsumerState<TabsScreen> createState() => _TabsScreenState();
 }
 
-class _TabsScreenState extends State<TabsScreen> {
-  // start change screen ................
+class _TabsScreenState extends ConsumerState<TabsScreen> {
   int _selectedPageIndex = 0;
 
+  // start change screen ................
   void _selectPage(int index) {
     setState(() {
       _selectedPageIndex = index;
@@ -21,48 +34,50 @@ class _TabsScreenState extends State<TabsScreen> {
   }
   // end change screen ................
 
-  // start favorite meals .............
-  final List<Meal> _favoriteMeals = [];
-
-  void _toggleFavoriteMeal(Meal meal) {
-    var isExist = _favoriteMeals.contains(meal);
-
-    setState(() {
-      if (isExist) {
-        _favoriteMeals.remove(meal);
-        _showInfoMessage('Meal is no longer a favorite.');
-      } else {
-        _favoriteMeals.add(meal);
-        _showInfoMessage('Marked as a favorite!');
-      }
-    });
+  // start sidedrawer & filter screen ...............
+  void onSelectScreen(String identifier) async {
+    Navigator.pop(context);
+    if (identifier == 'filters') {
+      await Navigator.of(context).push<Map<Filter, bool>>(
+        MaterialPageRoute(builder: (ctx) => const FiltersScreen()),
+      );
+    }
   }
 
-  void _showInfoMessage(String message) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-  // end favorite meals ...............
+  // end sidedrawer & filter screen .................
 
   @override
   Widget build(BuildContext context) {
-    Widget activePage = CategoriesScreen(onChangeFavorite: _toggleFavoriteMeal);
+    final meals = ref.watch(mealsProvider);
+    final filters = ref.watch(filtersProvider);
+    final availableMeals = meals.where((meal) {
+      if (filters[Filter.glutenFree]! && !meal.isGlutenFree) {
+        return false;
+      }
+      if (filters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+        return false;
+      }
+      if (filters[Filter.vegetarian]! && !meal.isVegetarian) {
+        return false;
+      }
+      if (filters[Filter.vegan]! && !meal.isVegan) return false;
+
+      return true;
+    }).toList();
+
+    Widget activePage = CategoriesScreen(availableMeals: availableMeals);
     var activePageTitle = 'Categories';
 
+    final favoriteMeals = ref.watch(favoriteMealsProvider);
     if (_selectedPageIndex == 1) {
-      activePage = MealsScreen(
-        meals: _favoriteMeals,
-        onChangeFavorite: _toggleFavoriteMeal,
-      );
+      activePage = MealsScreen(meals: favoriteMeals);
       activePageTitle = 'Your Favorites';
     }
 
     return Scaffold(
       appBar: AppBar(title: Text(activePageTitle)),
       body: activePage,
+      drawer: MainDrawer(onSelectScreen: onSelectScreen),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedPageIndex,
         items: const [

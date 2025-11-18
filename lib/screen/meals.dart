@@ -5,23 +5,14 @@ import 'package:meals/screen/meal_details.dart';
 import 'package:meals/widget/meal_item.dart';
 
 class MealsScreen extends StatelessWidget {
-  const MealsScreen({
-    super.key,
-    this.title,
-    required this.meals,
-    required this.onChangeFavorite,
-  });
+  const MealsScreen({super.key, this.title, required this.meals});
 
   final String? title;
   final List<Meal> meals;
-  final void Function(Meal meal) onChangeFavorite;
 
   void onSelectMeal(BuildContext context, Meal meal) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) =>
-            MealDetailsScreen(meal: meal, onChangeFavorite: onChangeFavorite),
-      ),
+      MaterialPageRoute(builder: (context) => MealDetailsScreen(meal: meal)),
     );
   }
 

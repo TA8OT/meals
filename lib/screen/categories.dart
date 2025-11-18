@@ -7,24 +7,20 @@ import 'package:meals/widget/category_grid_item.dart';
 import 'package:meals/screen/meals.dart';
 
 class CategoriesScreen extends StatelessWidget {
-  const CategoriesScreen({super.key, required this.onChangeFavorite});
+  const CategoriesScreen({super.key, required this.availableMeals});
 
-  final void Function(Meal meal) onChangeFavorite;
+  final List<Meal> availableMeals;
 
   void _selectCategory(BuildContext context, Category category) {
-    final filteredMeals = dummyMeals
+    final filteredMeals = availableMeals
         .where((m) => m.categories.contains(category.id))
         .toList();
-    print('Meals found: ${filteredMeals.length}');
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (ctx) => MealsScreen(
-          title: category.title,
-          meals: filteredMeals,
-          onChangeFavorite: onChangeFavorite,
-        ),
+        builder: (ctx) =>
+            MealsScreen(title: category.title, meals: filteredMeals),
       ),
     );
   }
